@@ -4,6 +4,7 @@ from __future__ import annotations
 import contextvars
 import json
 import sqlite3
+import sys
 import threading
 from dataclasses import replace
 from pathlib import Path
@@ -27,6 +28,15 @@ _IMAGE_RECALL_GUIDANCE = (
     "on the returned path to inspect pixels before answering exact colors or table cell "
     "questions; abstain when the pixels do not support the answer or cannot be inspected. "
 )
+
+
+def _new_embedder(home, dimensions):
+    """The POSIX inference daemon cannot run on Windows; embed in-process there."""
+    if sys.platform == 'win32':
+        from .win_embedder import WindowsInProcessEmbedder
+        return WindowsInProcessEmbedder(home, dimensions=dimensions)
+    from .inference import InferenceClient
+    return InferenceClient(home, dimensions=dimensions)
 
 
 class LocalRagProvider(MemoryProvider):
@@ -118,8 +128,7 @@ class LocalRagProvider(MemoryProvider):
         self._active_session.set(session_id)
         self._write_enabled = kwargs.get("agent_context", "primary") == "primary"
         if self._embedder is None:
-            from .inference import InferenceClient
-            self._embedder = InferenceClient(hermes_home, dimensions=self._config.embedding_dimensions)
+            self._embedder = _new_embedder(hermes_home, self._config.embedding_dimensions)
         database_directory = hermes_home / "local-rag"
         self._store = MemoryStore(
             canonical_database_path(database_directory, "memory"),
@@ -594,8 +603,7 @@ class LocalRagProvider(MemoryProvider):
         if not self._config.visual_enabled:
             raise ValueError("Visual memory is disabled in Local RAG settings")
         if self._visual_embedder is None:
-            from .inference import InferenceClient
-            self._visual_embedder = InferenceClient(self._hermes_home)
+            self._visual_embedder = _new_embedder(self._hermes_home, 512)
         return self._visual_embedder
 
     def _allowed_image_path(self, value: str) -> Path:

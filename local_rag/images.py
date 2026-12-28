@@ -94,9 +94,11 @@ class CuratedImages:
         self.text, self.visual, self.ocr = text, visual, ocr
         self.lock = threading.RLock()
         database = self.directory.parent / 'curated-images.db'
-        fd = os.open(database, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+        _NOFOLLOW = getattr(os, 'O_NOFOLLOW', 0)
+        fd = os.open(database, os.O_CREAT | os.O_RDWR | _NOFOLLOW, 0o600)
         try:
-            os.fchmod(fd, 0o600)
+            if hasattr(os, 'fchmod'):
+                os.fchmod(fd, 0o600)
         finally:
             os.close(fd)
         self.db = sqlite3.connect(database, check_same_thread=False)
@@ -310,7 +312,7 @@ class CuratedImages:
     @staticmethod
     def _read_managed(path):
         # Do not follow replacement symlinks or read unbounded replacement files.
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        fd = os.open(path, os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0))
         with os.fdopen(fd, 'rb') as handle:
             import stat
             if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):

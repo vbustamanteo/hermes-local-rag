@@ -358,7 +358,14 @@ def apply_plan_to_store(plan_path: Path, *, hermes_home: Path, embedder: Any | N
 
     home = Path(hermes_home).expanduser().resolve()
     config = LocalRagConfig.load(home)
-    active_embedder = embedder or InferenceClient(hermes_home, dimensions=config.embedding_dimensions)
+    if embedder is None:
+        if sys.platform == "win32":
+            from .win_embedder import WindowsInProcessEmbedder
+            embedder = WindowsInProcessEmbedder(hermes_home, dimensions=config.embedding_dimensions)
+        else:
+            from .inference import InferenceClient
+            embedder = InferenceClient(hermes_home, dimensions=config.embedding_dimensions)
+    active_embedder = embedder
     store = MemoryStore(
         canonical_database_path(home / "local-rag", "memory"),
         dimensions=active_embedder.dimensions,

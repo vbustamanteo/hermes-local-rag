@@ -76,7 +76,11 @@ def _hf() -> list[str]:
 
 
 def _clean_env(*, include_plugin: bool = False) -> dict[str, str]:
-    env = {key: os.environ[key] for key in ("HOME", "PATH", "LANG", "LC_ALL", "TMPDIR") if key in os.environ}
+    # Windows: hermes_bootstrap needs USERPROFILE (Path.home() ignores HOME there),
+    # and subprocesses/DLL loads need SYSTEMROOT; HF token paths use USERPROFILE too.
+    keep = ("HOME", "PATH", "LANG", "LC_ALL", "TMPDIR", "USERPROFILE", "HOMEDRIVE",
+            "HOMEPATH", "LOCALAPPDATA", "APPDATA", "SYSTEMROOT", "SYSTEMDRIVE", "COMSPEC", "PATHEXT")
+    env = {key: os.environ[key] for key in keep if key in os.environ}
     env["HERMES_HOME"] = str(_home())
     if include_plugin:
         env["PYTHONPATH"] = _PLUGIN_PARENT

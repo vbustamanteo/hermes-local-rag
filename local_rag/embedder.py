@@ -55,10 +55,15 @@ class LiteRTEmbeddingGemma:
 
 def get_shared_embedder(dimensions: int = 512):
     """Compatibility factory: only the service may own resident model instances."""
-    from .inference import InferenceClient
+    import sys
     home = Path(os.environ.get("HERMES_HOME", "~/.hermes")).expanduser().resolve()
     key = (str(home), dimensions)
     with _shared_lock:
         if key not in _shared_embedders:
-            _shared_embedders[key] = InferenceClient(home, dimensions=dimensions)
+            if sys.platform == "win32":
+                from .win_embedder import WindowsInProcessEmbedder
+                _shared_embedders[key] = WindowsInProcessEmbedder(home, dimensions=dimensions)
+            else:
+                from .inference import InferenceClient
+                _shared_embedders[key] = InferenceClient(home, dimensions=dimensions)
         return _shared_embedders[key]

@@ -4,15 +4,23 @@ import argparse
 import json
 import os
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
-from .inference import InferenceClient
 from .backfill import apply_plan_to_store, build_plan, plan_key
 from .config import LocalRagConfig
 from .database import canonical_database_path
 from .service import LocalRagService
 from .sessions import import_session_jsonl
+
+
+def _new_cli_client(home, dimensions):
+    if sys.platform == "win32":
+        from .win_embedder import WindowsInProcessEmbedder
+        return WindowsInProcessEmbedder(home, dimensions=dimensions)
+    from .inference import InferenceClient
+    return InferenceClient(home, dimensions=dimensions)
 from .store import MemoryStore
 
 
@@ -211,7 +219,7 @@ def main() -> int:
         client = None
         if args.command == "reindex-image":
             config = LocalRagConfig.load(home)
-            client = InferenceClient(home, dimensions=config.embedding_dimensions)
+            client = _new_cli_client(home, dimensions=config.embedding_dimensions)
         images = CuratedImages(home, text=client, visual=lambda: client)
         try:
             if args.command == "restore-images":
@@ -245,7 +253,7 @@ def main() -> int:
         elif args.command == "prune":
             output = {"removed": store.prune(args.namespace)}
         else:
-            embedder = InferenceClient(Path(args.home).expanduser(), dimensions=config.embedding_dimensions)
+            embedder = _new_cli_client(Path(args.home).expanduser(), dimensions=config.embedding_dimensions)
             roots = [Path(getattr(args, "root", current_project)).expanduser().resolve()]
             service = LocalRagService(store=store, embedder=embedder, namespace=args.namespace, allowed_roots=roots)
             service.session_id = session_id

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 import threading
 from pathlib import Path
 
@@ -56,6 +57,13 @@ _shared_lock = threading.Lock()
 
 def get_shared_visual_embedder():
     import os
+    if sys.platform == "win32":
+        from .win_embedder import WindowsInProcessEmbedder
+        home = Path(os.environ.get("HERMES_HOME", "~/.hermes")).expanduser().resolve()
+        with _shared_lock:
+            if home not in _shared:
+                _shared[home] = WindowsInProcessEmbedder(home)
+            return _shared[home]
     from .inference import InferenceClient
     home = Path(os.environ.get("HERMES_HOME", "~/.hermes")).expanduser().resolve()
     with _shared_lock:
