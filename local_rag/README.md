@@ -2,6 +2,8 @@
 
 User-local `MemoryProvider` for private hybrid recall. It lives outside the Hermes checkout and survives normal updates.
 
+> **Soporte Windows (fork 1.6.1):** esta copia incluye `local_rag/win_embedder.py` y ramas `sys.platform == "win32"` en los archivos de runtime; el camino POSIX (`inference.py`/fcntl) queda intacto. Detalles en la sección "Soporte multiplataforma" del README principal y en `FORK.md`. Tras un `hermes pm update` que revierta los parches, ejecuta `restore-cross-platform.sh` y reinicia el gateway.
+
 ## Storage and isolation
 
 - Text: `~/.hermes/local-rag/memory.db` (SQLite WAL + FTS5 + local vectors)

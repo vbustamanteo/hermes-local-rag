@@ -5,6 +5,36 @@
 > [UPGRADE.md](UPGRADE.md) for the shared-inference and curated-image migration introduced in 1.4.0.
 > See the [synthetic benchmark and its limitations](evaluation/README.md).
 
+### Soporte multiplataforma (fork Windows) — español
+
+Este repositorio es un fork de **hermes-local-rag 1.6.1** (upstream: `condr-at/hermes-local-rag`) que añade soporte a **Windows**. La rama `cross-platform` lleva el parche verificado; `main` es el upstream 1.6.1 sin cambios.
+
+- Nuevo `local_rag/win_embedder.py`: `WindowsInProcessEmbedder` (LiteRT/CLIP in-process) con la misma interfaz y la misma truncación/normalización que el `ModelBackend` del daemon POSIX.
+- Ramas `sys.platform == "win32"` (con `else` que conserva el camino POSIX original) en `provider.py`, `cli.py`, `backfill.py`, `embedder.py`, `visual.py` y `dashboard/plugin_api.py`.
+- Guards `getattr(os, "O_NOFOLLOW", 0)` / `hasattr(os, "fchmod")` en `images.py`.
+- Metadatos actualizados en `plugin.yaml`.
+
+En Linux/macOS no cambia nada: `inference.py` (fcntl) está intacto y `win_embedder.py` no se importa fuera de las ramas win32. El parche de código (sin los documentos del fork) son 9 archivos, +117/−15 líneas: `git diff main cross-platform -- local_rag`. Instantánea verificada: tag `v1.6.1-crossplatform`.
+
+**Instalación desde este fork (Windows):**
+
+```bash
+git clone https://github.com/vbustamanteo/hermes-local-rag.git
+cd hermes-local-rag
+git checkout cross-platform
+python3 install.py
+```
+
+Luego abre el dashboard, acepta los términos de Gemma, descarga los modelos y activa el proveedor; reinicia Hermes y el dashboard. Para comprobar solo los artefactos: `python3 install.py --check`.
+
+**Restaurar el parche tras un `hermes pm update` que lo revierta:**
+
+```bash
+./restore-cross-platform.sh
+```
+
+Copia los 9 archivos parcheados a `%LOCALAPPDATA%\hermes\plugins\local_rag\` e indica **reiniciar el gateway** (cachea los módulos en `sys.modules`). El script es válido solo para 1.6.1; si el update instala una versión nueva, no lo ejecutes a ciegas: reaplica el parche con `git diff main cross-platform -- local_rag`.
+
 [![Hermes Local RAG — private local memory that keeps the useful card and bins the noise](https://raw.githubusercontent.com/condr-at/hermes-local-rag/main/assets/branding/local-rag-preview-1600x900.webp)](https://github.com/condr-at/hermes-local-rag)
 
 Private, fully local hybrid text and visual memory for [Hermes Agent](https://github.com/NousResearch/hermes-agent), implemented through the official `MemoryProvider` extension point.

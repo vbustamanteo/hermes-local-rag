@@ -14,7 +14,7 @@ POSIX con fcntl) y agrega soporte Windows mediante un embedder in-process.
 
 ## El parche (rama cross-platform)
 
-`git diff main cross-platform` → 9 archivos, +117/−15 líneas:
+El parche de código (solo `local_rag/`, sin los documentos del fork) son 9 archivos, +117/−15 líneas: `git diff main cross-platform -- local_rag`.
 
 - **Nuevo** `local_rag/win_embedder.py`: `WindowsInProcessEmbedder`
   (LiteRT/CLIP in-process, misma interfaz + truncación/normalización que el
